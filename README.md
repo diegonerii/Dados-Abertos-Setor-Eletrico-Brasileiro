@@ -7,6 +7,10 @@
 
 Este projeto oferece uma interface simples em Python para acessar e baixar dados públicos do Setor Elétrico nos 3 principais órgãos: **CCEE (Câmara de Comercialização de Energia Elétrica)**, **ONS (Operador Nacional do Sistema)** e **ANEEL (Agência Nacional de Energia Elétrica)**.
 
+[Pacote no PyPI](https://pypi.org/project/dados-abertos-setor-eletrico/) · [Comunidade Energy Data](https://comunidadeenergydata.com/)
+
+A Comunidade Energy Data reúne profissionais e estudantes interessados em dados e tecnologia no setor elétrico brasileiro. No portal, você encontra materiais, vagas, trilhas de aprendizagem e o grupo de discussão.
+
 ## Introdução
 
 Através da classe `dadosAbertosSetorEletrico`, você pode listar produtos disponíveis e baixar os dados completos de forma paginada e organizada com `pandas`.
@@ -17,30 +21,33 @@ Através da classe `dadosAbertosSetorEletrico`, você pode listar produtos dispo
 - ⬇️ Download completo e incremental dos datasets  
 - 📦 Conversão automática para `pandas.DataFrame`
 
-### ⚙️ Pré-requisitos
+## Instalação
 
-Antes de começar, certifique-se de ter os seguintes softwares instalados:
-
-- **Python** 3.8 ou superior → [Download Python](https://www.python.org/downloads/)
-- **pip** (gerenciador de pacotes do Python)
-- **Git** → [Download Git](https://git-scm.com/downloads)
-- **Editor de código** (sugestão: [Visual Studio Code](https://code.visualstudio.com/))
-
-### 📦 Instalação
-
-Clone este repositório e instale as dependências:
+O pacote está disponível no [PyPI](https://pypi.org/project/dados-abertos-setor-eletrico/). Use Python 3.8 ou superior.
 
 ```bash
-# Clone o repositório
-git clone https://github.com/seu-usuario/seu-repositorio.git
-cd seu-repositorio
+python -m pip install dados-abertos-setor-eletrico
+```
 
-# (Opcional) Crie e ative um ambiente virtual
+### Instalação a partir do código-fonte
+
+Para contribuir com o projeto ou executar os testes, clone o repositório:
+
+```bash
+git clone https://github.com/diegonerii/Dados-Abertos-Setor-Eletrico-Brasileiro.git
+cd Dados-Abertos-Setor-Eletrico-Brasileiro
 python -m venv .venv
-source .venv/bin/activate  # Windows: .venv\Scripts\activate
+```
 
-# Instale as dependências
-pip install -r requirements.txt
+Ative o ambiente virtual:
+
+- Linux/macOS: `source .venv/bin/activate`
+- Windows (PowerShell): `.\.venv\Scripts\Activate.ps1`
+
+Instale a biblioteca e as dependências:
+
+```bash
+python -m pip install -e ".[dev]"
 ```
 
 ## Exemplo de uso
