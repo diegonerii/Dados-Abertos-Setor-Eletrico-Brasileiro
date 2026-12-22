@@ -13,7 +13,8 @@ on:
 jobs:
   test:
     name: Testes (Python ${{ matrix.python-version }})
-    runs-on: ubuntu-latest
+    # Ubuntu 26.04 não disponibiliza Python 3.8 e 3.9 no setup-python.
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
