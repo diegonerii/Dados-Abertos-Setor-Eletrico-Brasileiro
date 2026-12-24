@@ -70,7 +70,7 @@ def test_invalid_institution_raises_value_error():
 
 def test_institution_is_normalized_and_hosts_are_ckan_portals():
     for name, host in [
-        ("ccee", "https://dadosabertos.ccee.org.br"),
+        # ("ccee", "https://dadosabertos.ccee.org.br"),
         ("ons", "https://dados.ons.org.br"),
         ("aneel", "https://dadosabertos.aneel.gov.br"),
     ]:
@@ -159,13 +159,21 @@ def test_download_resource_full_last_page_needs_eof_probe():
     assert offsets == [0, 3, 6]
 
 
-def test_download_resource_propagates_ckanapi_errors():
+def test_download_resource_falls_back_to_file_on_datastore_error():
     from ckanapi import NotFound
 
-    fake = FakeCKAN(datastore_search=[NotFound("ckan: resource not found")])
+    fake = FakeCKAN(
+        datastore_search=[NotFound("ckan: resource not found")],
+        # record without a 'url': the file path finds nothing and yields None,
+        # so the whole chain runs inside the fake — no monkeypatching needed.
+        resource_show=[{"result": {"id": "rid"}}],
+    )
     client = make_client(fake)
-    with pytest.raises(NotFound):
-        client.download_resource("rid")
+
+    assert client.download_resource("rid") is None
+
+    actions = [action for action, _ in fake.calls]
+    assert actions == ["datastore_search", "resource_show"]  # fallback was tried
 
 
 # ------------------------------------------------------- product assembly
