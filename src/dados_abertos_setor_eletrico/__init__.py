@@ -18,7 +18,7 @@ Example:
     >>> df = ons.download_resource('some-resource-id')  # single table
 """
 
-from __future__ import annotations
+from ckanapi.errors import CKANAPIError, NotFound, NotAuthorized
 
 import pandas as pd
 from ckanapi import RemoteCKAN
@@ -60,53 +60,100 @@ class DadosAbertosSetorEletrico:
 
     def list_products(self) -> list[str]:
         """Names of every dataset published by the institution."""
-        return self.ckan.call_action("package_list")["result"]
+        return self.ckan.call_action("package_list")
 
     # Backward-compatible alias kept from the original library.
     listar_produtos_disponiveis = list_products
 
     def resource_ids(self, product: str) -> list[str]:
-        """IDs of the datastore resources attached to a product."""
-        package = self.ckan.call_action("package_show", {"id": product})
-        return [r["id"] for r in package["result"]["resources"] if "id" in r]
+        """IDs of the datastore resources attached to a product.
+
+        Normalized because portals wrap package_show inconsistently (same
+        variation observed on package_list).
+        """
+        payload = self.ckan.call_action('package_show', {'id': product})
+        if isinstance(payload, dict):
+            if payload.get('success') is False:
+                raise RuntimeError(f"package_show failed: {payload.get('error')}")
+            payload = payload.get('result', payload)
+        resources = payload.get('resources', []) if isinstance(payload, dict) else []
+        return [r['id'] for r in resources if isinstance(r, dict) and 'id' in r]
 
     # ------------------------------------------------------------ download
+
+    def _resource_record(self, resource_id: str) -> dict:
+        payload = self.ckan.call_action('resource_show', {'id': resource_id})
+        return payload.get('result', payload) if isinstance(payload, dict) else {}
+
+    def download_resource_file(self, resource_id: str) -> pd.DataFrame | None:
+        """Download a resource's source file (CSV/XLSX) directly.
+
+        Fallback for portals without the DataStore plugin (ONS returns
+        'Action name not known: datastore_search').
+        """
+        record = self._resource_record(resource_id)
+        url = record.get('url') or ''
+        fmt = (record.get('format') or url.rsplit('.', 1)[-1]).lower()
+        if not url:
+            return None
+        match fmt:
+            case 'parquet':
+                return pd.read_parquet(url)
+            case 'csv' | 'txt':
+                # sep=None + python engine lets pandas detect the delimiter —
+                # Brazilian portals mix ',' and ';'.
+                return pd.read_csv(url, sep=None, engine='python')
+            case 'xlsx' | 'xls':
+                return pd.read_excel(url)
+            case 'zip' | 'pdf':
+                raise ValueError("Requires special treatment")
+            case _:
+                print(f'resource {resource_id}: unsupported file format {fmt!r} ({url})')
+        return None
 
     def download_resource(self, resource_id: str) -> pd.DataFrame | None:
         """Download one resource table page by page into a DataFrame.
 
         Returns ``None`` when the resource has no datastore records.
         """
-        records: list[dict] = []
-        offset = 0
-        while True:
-            page = self.ckan.call_action(
-                "datastore_search",
-                {
-                    "resource_id": resource_id,
-                    "limit": self.page_size,
-                    "offset": offset,
-                },
-            )["result"]["records"]
-            records.extend(page)
-            if len(page) < self.page_size:
-                # Short page (or empty first page) means we have everything;
-                # no reliance on the 'total' field, which some portals omit.
-                return pd.DataFrame.from_records(records) if records else None
-            offset += self.page_size
+        try:
+            records: list[dict] = []
+            offset = 0
+            while True:
+                page = self.ckan.call_action(
+                    "datastore_search",
+                    {
+                        "resource_id": resource_id,
+                        "limit": self.page_size,
+                        "offset": offset,
+                    },
+                )["result"]["records"]
+                records.extend(page)
+                if len(page) < self.page_size:
+                    # Short page (or empty first page) means we have everything;
+                    # no reliance on the 'total' field, which some portals omit.
+                    return pd.DataFrame.from_records(records) if records else None
+                offset += self.page_size
+        except CKANAPIError as exc:
+            print(f'resource {resource_id}: datastore unavailable ({exc}); trying file')
+            return self.download_resource_file(resource_id)
 
     def download_product(self, product: str) -> pd.DataFrame | None:
-        """Download every resource of a product and concatenate them.
+        """Download every DataStore-backed resource and concatenate them.
 
-        Resources with differing columns are concatenated with NaNs in the
-        missing ones (standard ``pd.concat`` semantics). Returns ``None``
-        when no resource yields records.
+        Resources without a DataStore table (plain file uploads) are skipped:
+        CKAN signals this with 404/NotAuthorized from datastore_search, and the
+        portals mix those freely with API-enabled resources.
         """
-        frames = [
-            frame
-            for resource_id in self.resource_ids(product)
-            if (frame := self.download_resource(resource_id)) is not None
-        ]
+        frames = []
+        for resource_id in self.resource_ids(product):
+            try:
+                frame = self.download_resource(resource_id)
+            except (NotFound, NotAuthorized, CKANAPIError) as exc:
+                print(f'resource {resource_id}: datastore error ({exc}); trying file')
+                frame = self.download_resource_file(resource_id)
+            if frame is not None:
+                frames.append(frame)
         if not frames:
             return None
         return pd.concat(frames, ignore_index=True) if len(frames) > 1 else frames[0]
