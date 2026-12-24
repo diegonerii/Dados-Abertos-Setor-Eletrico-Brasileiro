@@ -1,7 +1,54 @@
+[project]
+name = "dados-abertos-setor-eletrico"
+version = "1.0.0"
+description = "Open-data client for the CCEE, ONS and ANEEL CKAN portals, built on ckanapi"
+requires-python = ">=3.10"
+dependencies = [
+    "ckanapi>=4.4",
+    "pandas>=2.0",
+]
+
+[dependency-groups]
+dev = [
+    "pre-commit>=4",
+    "pytest>=8",
+    "ruff>=0.17",
+    "ty>=0.0.82",
+]
+
 [build-system]
-requires = ["setuptools>=61", "wheel"]
-build-backend = "setuptools.build_meta"
+requires = ["uv_build>=0.7,<1"]
+build-backend = "uv_build"
+
+# ------------------------------------------------------------ packaging
+
+# src layout: the importable module lives in src/dados_abertos_setor_eletrico/.
+# uv_build picks it up automatically from the project name; running
+# `uv sync` performs an editable install so tests can do
+# `from dados_abertos_setor_eletrico import DadosAbertosSetorEletrico`
+# without any sys.path hacks.
+
+# ------------------------------------------------------------ pytest
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-asyncio_mode = "auto"
+
+# ------------------------------------------------------------ ruff
+
+[tool.ruff]
+line-length = 88
+target-version = "py310"
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort: import ordering (this is what reorders imports)
+    "UP",  # pyupgrade: modern syntax
+    "B",   # flake8-bugbear: likely bugs
+    "SIM", # flake8-simplify
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["dados_abertos_setor_eletrico"]

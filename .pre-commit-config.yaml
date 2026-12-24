@@ -1,0 +1,36 @@
+# Pre-commit hooks: ruff (lint + format + import sorting) and ty (type checking).
+# Run once to install into your git hooks:
+#   uv sync && uv run pre-commit install
+# Then on every commit the hooks run on changed files. To force everything:
+#   uv run pre-commit run --all-files
+# To bump pinned revisions after editing pyproject constraints:
+#   uv run pre-commit autoupdate
+
+repos:
+  # Lightweight hygiene checks before anything heavier runs
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-added-large-files
+
+  # Ruff: linter (includes isort-style import reordering via the "I" rules
+  # enabled in pyproject.toml), then formatter
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.7
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
+
+  # ty: extremely fast type checking, from Astral (the ruff team). Its hook
+  # invokes the ty binary directly; versions are pinned here, independent of
+  # pyproject.toml.
+  # Note: this hook needs network access, so skip it on pre-commit.ci:
+  #   ci: { skip: [ty] }
+  - repo: https://github.com/astral-sh/ty-pre-commit
+    rev: v0.0.82
+    hooks:
+      - id: ty
