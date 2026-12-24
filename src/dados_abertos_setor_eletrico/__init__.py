@@ -26,7 +26,8 @@ from ckanapi import RemoteCKAN
 USER_AGENT = "DadosAbertosSetorEletrico/1.1"
 
 HOSTS: dict[str, str] = {
-    "ccee": "https://dadosabertos.ccee.org.br",
+    # FIXME returning 403
+    # "ccee": "https://dadosabertos.ccee.org.br",
     "ons": "https://dados.ons.org.br",
     "aneel": "https://dadosabertos.aneel.gov.br",
 }
