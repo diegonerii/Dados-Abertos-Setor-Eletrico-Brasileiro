@@ -86,6 +86,33 @@ if df is not None:
     df.head()
 ```
 
+### Download com filtros na origem (CCEE e ANEEL)
+
+Use o parâmetro opcional `filtros` para baixar apenas os registros desejados,
+sem transferir o produto inteiro e filtrar depois com pandas.
+
+```python
+cliente = dadosAbertosSetorEletrico("ccee")
+df = cliente.baixar_dados_produto_completo(
+    "pld_horario", filtros={"MES_REFERENCIA": "202611"}
+)
+```
+
+No Jupyter, o mesmo parâmetro está disponível no método assíncrono:
+
+```python
+cliente = dadosAbertosSetorEletrico("aneel")
+df = await cliente.baixar_dados_produto_completo_async(
+    "samp-balanco", filtros={"AnoReferenciaBalanco": 2026, "NumCPFCNPJ": "CNPJ_DA_DISTRIBUIDORA"}
+)
+```
+
+- Use os nomes exatos das colunas do DataStore. O dicionário é enviado à API CKAN como `filters`; os filtros de colunas diferentes são combinados com **E**. Listas de valores permitem selecionar mais de um valor na mesma coluna.
+- Sem `filtros`, com `None` ou com `{}`, o comportamento anterior é mantido.
+- No download filtrado, recursos explicitamente sem DataStore (por exemplo, dicionários PDF e arquivos alternativos) são ignorados. Se nenhum recurso oferece DataStore, como em produtos ONS sem esse endpoint, é lançado `NotImplementedError`.
+- Todas as tabelas consultadas precisam aceitar todos os filtros. Colunas inexistentes, falhas HTTP ou respostas inválidas geram erro explícito, em vez de retornar silenciosamente dados incompletos.
+- Se a consulta for bem-sucedida, mas não houver registros correspondentes, o retorno continua sendo `None`.
+
 ## ✅ Testes Automatizados
 
 Este projeto já vem com uma suíte completa de testes automatizados que garante o funcionamento correto de cada parte do código. Mesmo que você nunca tenha usado testes em Python, aqui está como fazer funcionar.
